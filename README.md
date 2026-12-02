@@ -154,6 +154,13 @@ Nodes form a chain per session (`prev_id` links), stored either as JSON files or
 | `PROVIDER_TIMEOUT_MS` | no | Per-provider call deadline, default 30000 |
 | `DATABASE_URL` | no | When set, memory uses Postgres/Supabase instead of files |
 | `SESSIONS_DIR` | no | Override the file-store directory |
+| `KEY_ENCRYPTION_SECRET` | no* | 32-byte base64 key; enables encrypted provider-key storage via BYOK (`/me/providers`) |
+| `SUPABASE_URL` | no* | Supabase project URL for auth; if set, `SUPABASE_ANON_KEY` also required |
+| `SUPABASE_ANON_KEY` | no* | Supabase anon key; enables JWT auth alongside legacy token |
+| `OWNER_USER_ID` | no* | UUID of the account owner; controls provider-key fallback & legacy mapping |
+| `DISABLE_LEGACY_TOKEN` | no* | Set `true` in production when using Supabase to disable legacy token auth |
+
+*Required together: if `KEY_ENCRYPTION_SECRET` is set, `DATABASE_URL` must also be set for provider-key storage. If Supabase auth is used, both `SUPABASE_URL` and `SUPABASE_ANON_KEY` must be set.
 
 Only one provider key needs to be present — enabled providers join the chain automatically.
 
@@ -183,7 +190,7 @@ continumai/
     └── src/
         ├── App.tsx         # BrowserRouter: /overview /providers /graph /playground
         │                   #   /api-access /activity /settings
-        ├── auth.ts         # demo-only in-memory auth + useAuth() hook (no backend yet)
+        ├── auth.ts         # JWT/Supabase + legacy token auth via backend; useAuth() hook
         ├── api/client.ts   # real data layer — /sessions, /sessions/:id/nodes, /chat, /providers
         ├── pages/dashboard/ # Overview, Providers, MemoryGraph, Playground, ApiAccess,
         │                   #   ActivityLog, Settings
@@ -219,12 +226,13 @@ When providers fail, the stored node keeps the trail: the failover banner (`open
   <img src="docs/screenshots/workspace-blocked.png" alt="Workspace with a blocked turn: failover banner listing failed providers, No Provider Answered alert, status Blocked" width="95%" />
 </p>
 
-## Deployment (Railway)
+## Deployment (Render)
 
-1. Deploy from GitHub; Railway auto-detects Node.js.
-2. Add the env vars from the table above to the service.
+1. Connect your GitHub repo; Render auto-detects Node.js.
+2. Add the env vars from the table above to the service (including `KEY_ENCRYPTION_SECRET`, `DATABASE_URL`).
 3. Set `DATABASE_URL` so the memory survives redeploys; file-only storage keeps sessions on an ephemeral disk.
-4. Verify: `GET /health` → `{"status":"ok"}`; send two `POST /chat` turns with the same `session_id` and confirm the second retains context after a redeploy.
+4. Set `NODE_ENV=production` (required for production hardening).
+5. Verify: `GET /health` → `{"status":"ok"}`; send two `POST /chat` turns with the same `session_id` and confirm the second retains context after a redeploy.
 
 ## Decision Ladder
 
