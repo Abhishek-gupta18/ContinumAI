@@ -36,3 +36,11 @@ Thumbs.db
 .vscode/
 .idea/
 reports/
+
+# Temp/test artifacts
+*Infinity*Loop*Icon*.png
+edge-runtime-check.png
+*.diff
+*_out.txt
+final_test.txt
+something.txt
