@@ -253,6 +253,8 @@ if (require.main === module) {
   }
 
   const appOptions = { memory, providers: envProviders, resolveProviders };
+  appOptions.keyStore = keyStore;
+  appOptions.keyVault = keyVault;
   if (hasSupabaseKey) {
     try {
       const { createSupabaseAuthenticator, createCombinedAuthenticate } = require('./auth/authenticators');
